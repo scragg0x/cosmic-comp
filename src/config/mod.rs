@@ -630,6 +630,45 @@ impl Config {
             .insert(infos, configs);
     }
 
+    /// Closing the lid stores the internal output as disabled in the saved config
+    /// for this set of outputs, which `read_outputs` would restore on lid open.
+    pub fn enable_saved_internal_output(&mut self, output_state: &OutputConfigurationState<State>) {
+        let outputs = output_state.outputs().collect::<Vec<_>>();
+        let mut infos = outputs
+            .iter()
+            .cloned()
+            .map(Into::<CompOutputInfo>::into)
+            .map(|i| i.0)
+            .collect::<Vec<_>>();
+        infos.sort();
+
+        let Some(index) = infos.iter().position(|info| {
+            outputs
+                .iter()
+                .any(|o| o.name() == info.connector && o.is_internal())
+        }) else {
+            return;
+        };
+        let disabled = self
+            .dynamic_conf
+            .outputs()
+            .config
+            .get(&infos)
+            .and_then(|configs| configs.get(index))
+            .is_some_and(|config| config.enabled == OutputState::Disabled);
+        if disabled {
+            if let Some(config) = self
+                .dynamic_conf
+                .outputs_mut()
+                .config
+                .get_mut(&infos)
+                .and_then(|configs| configs.get_mut(index))
+            {
+                config.enabled = OutputState::Enabled;
+            }
+        }
+    }
+
     pub fn xkb_config(&self) -> XkbConfig {
         self.cosmic_conf.xkb_config.clone()
     }

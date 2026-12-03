@@ -2001,6 +2001,11 @@ impl State {
                         backend.enable_internal_output(&mut self.common.output_configuration_state);
                     }
                     std::mem::drop(backend);
+                    if !closed {
+                        self.common
+                            .config
+                            .enable_saved_internal_output(&self.common.output_configuration_state);
+                    }
 
                     if let Err(err) = self.refresh_output_config() {
                         if !closed {
